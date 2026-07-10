@@ -1,0 +1,120 @@
+# Higgsfield Seedance 2.0 Production Skill
+Source: Higgsfield's "3-Step Workflow To Make Ultra-Realistic AI Ads" tutorial
+(higgsfield.ai/blog/cinematic_headphones). This file distills the *technique* demonstrated in
+that tutorial into a reusable pattern — it does not reproduce Higgsfield's own prompt text, which
+stays on their site. Reference this alongside KNOWSURE_KNOWLEDGE.md when writing KnowSure shot
+prompts.
+
+Note: Higgsfield also publishes an actual downloadable Claude Skill for this exact workflow —
+`higgsfield-seedance-shotlist-director.skill` — linked from the tutorial page. If you download
+that file into `/knowsure`, it supersedes the summary below for anything it covers in more
+detail; treat this file as the technique reference and that one as the executable tool.
+
+---
+
+## 1. The three-stage production pattern
+
+**Stage 1 — Lock every recurring asset before animating anything.**
+Every character, prop, and location that appears more than once gets generated *once*, as a
+standalone reference image, before any video generation starts. Nothing gets described fresh
+inside a video prompt — it gets referenced by name from an already-locked image.
+
+**Stage 2 — Build a shot-by-shot prompt framework, not one-off prompts.**
+A single reusable "style header" (lighting, lens/camera physics, color grade, acting direction,
+continuity rules, audio rules) gets written once and glued to the top of every shot prompt in the
+sequence. Change the header once, every shot updates in feel together. Individual shot text below
+the header stays editable independently.
+
+**Stage 3 — Generate scenes as short, tightly-blocked cuts, not one long take.**
+Each "scene" is broken into several ~2–3 second CUTs, each with its own camera spec (framing,
+field-of-view/lens, angle, movement) and a tightly choreographed action description. Cuts within
+a scene reuse the same locked characters/props/locations by name.
+
+## 2. Asset-locking technique (Stage 1 detail)
+
+- **Characters**: generate a split-frame reference sheet — one panel for a face close-up (whole
+  head in frame, neutral background, single fixed lens spec), one panel for full-body front +
+  back side by side (same pose, same scale, same lighting). Plain solid grey background is used
+  deliberately — it removes anything that could compete with the character for the model's
+  attention and measurably improves consistency.
+- **If a sheet accidentally contains two faces** (e.g., a face close-up panel plus a face
+  visible again in the full-body panel), the extra face gets removed with a simple edit
+  ("erase the face from the [X] panel") before using the sheet. Multiple faces in one reference
+  image is a known cause of identity drift in the video model — always audit for this before
+  moving on.
+- **Wardrobe/state variants** (different outfit, sweat-soaked after exertion, etc.) are generated
+  as *separate* locked sheets from the base character sheet, each with its own reference name —
+  not improvised inside a video prompt. If a character changes state mid-story, that state needs
+  its own asset.
+- **Props** get their own turnaround/orthographic sheet (multiple angles in one grid, neutral
+  background) so the model has seen every side before it needs to animate the object.
+- **Locations** are generated at a 3/4 angle rather than head-on — this gives the space depth the
+  camera can actually move through in the video stage, rather than a flat backdrop.
+- **Precise spatial placement inside a location** (e.g., "the prop stands exactly here, this size,
+  relative to that landmark") is locked with a simple top-down schematic/map image, not a text
+  description. Text is unreliable for exact position/scale; a schematic is not.
+
+## 3. The style-header block (Stage 2 detail)
+
+Write one reusable header covering, at minimum:
+- **Format**: resolution/aspect ratio target.
+- **Look**: photoreal vs. stylized, explicitly ruling out unwanted looks (e.g. "no 3D render, no
+  game engine" if photoreal is the goal).
+- **Lighting**: light source(s), quality (soft/hard), what's explicitly excluded (e.g. no
+  artificial light if the scene is meant to read as natural).
+- **Camera physics**: lens behavior, motion blur/shutter behavior — this is what makes motion
+  read as filmed rather than rendered.
+- **Acting direction**: a short instruction that reactions should be grounded and specific
+  (micro-pauses, eye-line, breathing) rather than generic — this is what prevents flat, robotic
+  character performance.
+- **Physics**: a one-line reminder that weight, gravity, and contact shadows should behave
+  realistically — helps prevent floating props or weightless movement.
+- **Continuity rule**: an explicit instruction that characters/props/environment stay identical
+  across every cut in the sequence — stated once in the header rather than repeated per shot.
+- **Audio rule**: state up front whether the output should carry diegetic sound only, silence, or
+  a specific music track reference — don't leave this ambiguous per shot.
+
+This header is written once per project/campaign and reused verbatim across every shot prompt in
+that sequence, edited only if the whole project's look needs to change.
+
+## 4. The per-cut prompt structure (Stage 3 detail)
+
+Each CUT inside a scene should specify, in this order:
+1. **Camera spec** — framing (close/medium/wide), field of view or lens equivalent, camera
+   position relative to the subject, and whether it's static, tracking, dolly, or handheld.
+2. **Subject reference** — the locked character/prop by name, not re-described.
+3. **Action**, broken into explicit sequential beats rather than a single vague verb. "He dances"
+   under-specifies and produces generic flailing; naming each beat (a head nod on the beat, a
+   shoulder roll, a specific step, a hand gesture, in sequence) produces choreography that actually
+   lands on rhythm. The same principle applies to any expressive or emotional action — spell out
+   the beat-by-beat physical progression rather than naming the end emotion alone.
+4. **Continuity anchors** — if wardrobe, prop position, or a physical state (e.g. sweat, a held
+   expression) must persist from the previous cut, restate it explicitly in this cut's prompt
+   rather than assuming carryover.
+
+Useful recurring camera patterns worth having as named options in your own shot-planning:
+- **Body-rig / "snorricam" style**: camera hard-mounted to the subject so their face/head stays
+  locked in frame while the background streaks past in motion blur — strong for product-on-body
+  shots (e.g. headphones staying visible through a run).
+- **Worm's-eye**: camera at or below ground/object level looking up — good for a dramatic reveal
+  of an object or a subject passing directly overhead.
+- **Match-cut on a repeated gesture**: opening a new scene on the same small action that closed
+  the previous scene (e.g. a tap on the same object) creates a clean cut point between otherwise
+  unrelated locations.
+
+## 5. Applying this to KnowSure
+
+Map this pattern onto the KnowSure pipeline (KNOWSURE_KNOWLEDGE.md §4) as follows:
+- The **character reference sheets** already on hand (Section 5 of KNOWSURE_BUSINESS_MODEL.md)
+  play the same role as the "Hero" sheet in this tutorial — audit them for the duplicate-face
+  issue in §2 above before relying on them for video generation.
+- Write **one KnowSure style header** (per §3 above) that encodes the show's look — e.g., bright,
+  slightly heightened sitcom lighting, comedic timing in the acting-direction line, exaggerated
+  reaction beats rather than restrained ones — and reuse it across every episode rather than
+  rewriting per shot.
+- Break each 60-second episode's shots (from the shot-breakdown step in KNOWSURE_KNOWLEDGE.md §4)
+  into CUTs using the §4 structure above — this replaces the placeholder "MOTION PROMPT" line in
+  the shot template with an explicit beat-by-beat choreography/reaction description.
+- Any recurring props from the scripts (the tablet, the "Sum Insured" thermometer graphic, a
+  policy document) should get their own locked prop sheet per §2, the same way the tutorial locks
+  the headphones and sneakers, rather than being re-described in every episode.
